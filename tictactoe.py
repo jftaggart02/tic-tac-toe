@@ -129,8 +129,10 @@ def random_policy(state: STATE) -> int:
     return random.choice(acts)
 
 
-def generate_policy(policy_dict: dict[STATE, int]) -> Callable[[STATE], int]:
-    """Create a policy that takes the action specified in the given policy dictionary. If the action is not valid, take a random legal action."""
+def generate_policy_function(policy_dict: dict[STATE, int]) -> Callable[[STATE], int]:
+    """Create a policy function that takes the action specified in the given policy dictionary.
+    If the action is not valid, or if the state is not in the dictionary, take a random legal action.
+    """
 
     def policy(state: STATE) -> int:
         acts = legal_actions(state)
@@ -179,9 +181,11 @@ def generate_episode(
 
 def mc_first_visit_V(
     policy: Callable[[STATE], int], num_episodes: int
-) -> dict[STATE, float]:
+) -> defaultdict[STATE, float]:
     """Estimate the state-value function V for a given policy using the first-visit monte carlo method.
     Note that we don't actually need to track first visits because each state can only be visited once per episode in Tic-Tac-Toe.
+
+    TODO: Don't calculate average every time; just keep a running sum and count.
 
     Args
     ----
@@ -195,9 +199,8 @@ def mc_first_visit_V(
         state_value_func: dict[STATE, float]
             The estimated state-value function for the given policy.
     """
-    # Initialization
-    state_value_func: dict[STATE, float] = {}
-    returns: dict[STATE, list] = {}
+    state_value_func: defaultdict[STATE, float] = defaultdict(lambda: 0.0)
+    returns: defaultdict[STATE, list] = defaultdict(list)
 
     for i in range(num_episodes):
         print(f"Episode {i+1}/{num_episodes}", end="\r")
@@ -208,8 +211,6 @@ def mc_first_visit_V(
             state = step[0]
 
             # Calculate the return following the state
-            if state not in returns:
-                returns[state] = []
             returns[state].append(sum([x[1] for x in episode[idx + 1 :]]))
 
             # Average the returns for that state to improve the estimate of the state's value
@@ -235,15 +236,29 @@ def mc_exploring_starts(num_episodes: int) -> dict[STATE, int]:
 
     # Initialization
     policy: dict[STATE, int] = {}
-    action_value_func: dict[tuple[STATE, int], float] = {}
+    action_value_func: defaultdict[STATE, dict[int, float]] = defaultdict(
+        lambda: defaultdict(float)
+    )
+    returns: defaultdict[STATE, dict[int, list]] = defaultdict(
+        lambda: defaultdict(list)
+    )
 
     for i in range(num_episodes):
         print(f"Episode {i+1}/{num_episodes}", end="\r")
-        # If first episode, use a random policy
-        if i == 0:
-            episode = generate_episode(random_policy)
-        else:
-            episode = generate_episode(policy)
+        episode = generate_episode(generate_policy_function(policy))
+
+        for idx, step in enumerate(episode):
+            state, _, action = step
+
+            # Calculate the return following the state
+            returns[state][action].append(sum([x[1] for x in episode[idx + 1 :]]))
+
+            # Average the returns for that state-action pair to improve the estimate of the action's value
+            action_value_func[state][action] = np.mean(returns[state][action])
+
+        # Update the policy to be greedy with respect to the current action-value function
+        for step in episode:
+            state = step[0]
 
     return policy
 
