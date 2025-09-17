@@ -246,8 +246,6 @@ def mc_first_visit_V(
     """Estimate the state-value function V for a given policy using the first-visit monte carlo method.
     Note that we don't actually need to track first visits because each state can only be visited once per episode in Tic-Tac-Toe.
 
-    TODO: Don't calculate average every time; just keep a running sum and count.
-
     Args
     ----
         policy: Callable[[STATE], int]
@@ -261,7 +259,8 @@ def mc_first_visit_V(
             The estimated state-value function for the given policy.
     """
     state_value_func: defaultdict[STATE, float] = defaultdict(lambda: 0.0)
-    returns: defaultdict[STATE, list] = defaultdict(list)
+    # Returns is a mapping from state to (sum of returns, count of returns) for fast average calculation
+    returns: defaultdict[STATE, tuple[float, int]] = defaultdict(lambda: (0.0, 0))
 
     for i in range(num_episodes):
         print(f"Episode {i+1}/{num_episodes}", end="\r")
@@ -272,10 +271,14 @@ def mc_first_visit_V(
             state = step[1]
 
             # Calculate the return following the state
-            returns[state].append(sum([x[0] for x in episode[idx + 1 :]]))
+            prev_sum, prev_count = returns[state]
+            returns[state] = (
+                prev_sum + sum([x[0] for x in episode[idx + 1 :]]),
+                prev_count + 1,
+            )
 
             # Average the returns for that state to improve the estimate of the state's value
-            state_value_func[state] = np.mean(returns[state])
+            state_value_func[state] = returns[state][0] / returns[state][1]
 
     return state_value_func
 
@@ -299,8 +302,9 @@ def mc_control_e_greedy(num_episodes: int, epsilon: float) -> dict[STATE, int]:
     action_value_func: defaultdict[STATE, dict[int, float]] = defaultdict(
         lambda: defaultdict(float)
     )
-    returns: defaultdict[STATE, dict[int, list]] = defaultdict(
-        lambda: defaultdict(list)
+    # Returns is a mapping from state, action to (sum of returns, count of returns) for fast average calculation
+    returns: defaultdict[STATE, dict[int, tuple[float, int]]] = defaultdict(
+        lambda: defaultdict(lambda: (0.0, 0))
     )
 
     for i in range(num_episodes):
@@ -313,10 +317,16 @@ def mc_control_e_greedy(num_episodes: int, epsilon: float) -> dict[STATE, int]:
             _, state, action = step
 
             # Calculate the return following the state
-            returns[state][action].append(sum([x[0] for x in episode[idx + 1 :]]))
+            prev_sum, prev_count = returns[state][action]
+            returns[state][action] = (
+                prev_sum + sum([x[0] for x in episode[idx + 1 :]]),
+                prev_count + 1,
+            )
 
             # Average the returns for that state-action pair to improve the estimate of the action's value
-            action_value_func[state][action] = np.mean(returns[state][action])
+            action_value_func[state][action] = (
+                returns[state][action][0] / returns[state][action][1]
+            )
 
         # Update the policy to be greedy with respect to the current action-value function
         for step in episode:
