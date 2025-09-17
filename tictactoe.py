@@ -129,19 +129,33 @@ def random_policy(state: STATE) -> int:
     return random.choice(acts)
 
 
-# def generate_policy_function(policy_dict: dict[STATE, int]) -> Callable[[STATE], int]:
-#     """Create a policy function that takes the action specified in the given policy dictionary.
-#     If the action is not valid, or if the state is not in the dictionary, take a random legal action.
-#     """
+def generate_deterministic_policy_function(
+    policy_dict: dict[STATE, int],
+) -> Callable[[STATE], int]:
+    """Create a policy function that takes the action specified in the given policy dictionary.
+    If the policy dictionary is not defined for the given state, take a random legal action.
+    """
 
-#     def policy(state: STATE) -> int:
-#         acts = legal_actions(state)
-#         if state in policy_dict and policy_dict[state] in acts:
-#             return policy_dict[state]
-#         else:
-#             return random.choice(acts)
+    def policy(state: STATE) -> int:
+        # Determine legal actions
+        acts = legal_actions(state)
+        if not acts:
+            raise ValueError("No legal actions available.")
 
-#     return policy
+        # Determine chosen action from policy dictionary
+        chosen_action = policy_dict.get(state, None)
+
+        # If no chosen action, just return a random legal action
+        if chosen_action is None:
+            return random.choice(acts)
+
+        # If chosen action is not legal, raise an error
+        if chosen_action not in acts:
+            raise ValueError("Chosen action is not legal in the current state.")
+
+        return chosen_action
+
+    return policy
 
 
 def generate_e_greedy_policy_function(
@@ -191,7 +205,7 @@ def generate_e_greedy_policy_function(
     return policy
 
 
-# ---------- Monte Carlo Policy Evaluation (First-Visit) ----------
+# ---------- Monte Carlo Evaluation and Control ----------
 def generate_episode(
     policy: Callable[[STATE], int],
 ) -> list[tuple[float, STATE, int]]:
@@ -266,54 +280,21 @@ def mc_first_visit_V(
     return state_value_func
 
 
-# def mc_exploring_starts(num_episodes: int) -> dict[STATE, int]:
-#     """Monte Carlo Control with Exploring Starts to find an optimal policy.
-#     Note that the starting state is always the empty board in Tic-Tac-Toe, so we don't need to do anything special for exploring starts.
+def mc_control_e_greedy(num_episodes: int, epsilon: float) -> dict[STATE, int]:
+    """Monte Carlo Control with Epsilon-Greedy Policy to find an optimal policy.
 
-#     Args
-#     ----
-#         num_episodes: int
-#             number of episodes to sample.
+    Args
+    ----
+        num_episodes: int
+            The number of episodes to run.
+        epsilon: float
+            The exploration rate for the epsilon-greedy policy.
 
-#     Returns
-#     -------
-#         policy: dict[STATE, int]
-#             The optimal policy found.
-#     """
-
-#     # Initialization
-#     policy: dict[STATE, int] = {}
-#     action_value_func: defaultdict[STATE, dict[int, float]] = defaultdict(
-#         lambda: defaultdict(float)
-#     )
-#     returns: defaultdict[STATE, dict[int, list]] = defaultdict(
-#         lambda: defaultdict(list)
-#     )
-
-#     for i in range(num_episodes):
-#         print(f"Episode {i+1}/{num_episodes}", end="\r")
-#         episode = generate_episode(generate_policy_function(policy))
-
-#         for idx, step in enumerate(episode):
-#             state, _, action = step
-
-#             # Calculate the return following the state
-#             returns[state][action].append(sum([x[1] for x in episode[idx + 1 :]]))
-
-#             # Average the returns for that state-action pair to improve the estimate of the action's value
-#             action_value_func[state][action] = np.mean(returns[state][action])
-
-#         # Update the policy to be greedy with respect to the current action-value function
-#         for step in episode:
-#             state = step[0]
-
-#     return policy
-
-
-def mc_control_e_greedy(num_episodes: int, epsilon: float) -> Callable[[STATE], int]:
-    """Monte Carlo Control with Epsilon-Greedy Policy to find an optimal policy."""
-
-    # Initialization
+    Returns
+    -------
+        dict[STATE, int]
+            The optimal policy found by the algorithm.
+    """
     policy_dict: dict[STATE, int] = {}
     action_value_func: defaultdict[STATE, dict[int, float]] = defaultdict(
         lambda: defaultdict(float)
@@ -352,20 +333,7 @@ def mc_control_e_greedy(num_episodes: int, epsilon: float) -> Callable[[STATE], 
             ), "There are no actions in the action-value function for the given state."
             policy_dict[state] = best_action
 
-    return generate_e_greedy_policy_function(policy_dict, epsilon)
-
-
-# ---------- One-step Improvement using V ----------
-def greedy_one_step_with_V(state, V):
-    # TODO: This one too if you are a graduate student
-    pass
-
-
-def improved_policy(V):
-    def pi(s):
-        return greedy_one_step_with_V(s, V)
-
-    return pi
+    return policy_dict
 
 
 # ---------- Evaluation ----------
@@ -391,22 +359,18 @@ if __name__ == "__main__":
     V = mc_first_visit_V(random_policy, 10000)
     v_empty = V.get(empty_board(), 0.0)
     print("V_random(empty) ≈", round(v_empty, 4))
-    print("V:", V.get((X, E, X, E, O, E, E, E, O), 0.0))  # Example state
 
-    print("Evaluating random vs random:")
+    print("\nEvaluating random vs random:")
     w, d, l = play_many(random_policy, 10000)
     print(f"Random policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
 
     print(
-        "Performing Monte Carlo Control to find optimal policy against random opponent..."
+        "\nPerforming Monte Carlo Control to attempt to find optimal policy against random opponent..."
     )
-    improved_policy = mc_control_e_greedy(10000, 0.1)
+    improved_policy = generate_deterministic_policy_function(
+        mc_control_e_greedy(10000, 0.1)
+    )
 
-    print("Evaluating improved policy vs random:")
+    print("\n\nEvaluating optimal policy vs random:")
     w, d, l = play_many(improved_policy, 10000)
-    print(f"Improved policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
-
-    # pi1 = improved_policy(V)
-    # print("Evaluating improved policy:")
-    # w, d, l = play_many(pi1, 10000)
-    # print(f"Improved policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
+    print(f"Optimal policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
