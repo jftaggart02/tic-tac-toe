@@ -129,16 +129,63 @@ def random_policy(state: STATE) -> int:
     return random.choice(acts)
 
 
-def generate_policy_function(policy_dict: dict[STATE, int]) -> Callable[[STATE], int]:
-    """Create a policy function that takes the action specified in the given policy dictionary.
-    If the action is not valid, or if the state is not in the dictionary, take a random legal action.
+# def generate_policy_function(policy_dict: dict[STATE, int]) -> Callable[[STATE], int]:
+#     """Create a policy function that takes the action specified in the given policy dictionary.
+#     If the action is not valid, or if the state is not in the dictionary, take a random legal action.
+#     """
+
+#     def policy(state: STATE) -> int:
+#         acts = legal_actions(state)
+#         if state in policy_dict and policy_dict[state] in acts:
+#             return policy_dict[state]
+#         else:
+#             return random.choice(acts)
+
+#     return policy
+
+
+def generate_e_greedy_policy_function(
+    policy_dict: dict[STATE, int], e: float
+) -> Callable[[STATE], int]:
+    """Generate an epsilon-greedy policy function. With probability (1 - e + e/|A|), take the action specified in the policy dictionary.
+    With probability e/|A|, take a random legal action.
+    If there is no action specified in the policy dictionary for the given state, take a random legal action.
+
+    Args
+    ----
+        policy_dict: dict[STATE, int]
+            A dictionary that specifies the highest-probability action for each state.
+        e: float
+            The exploration rate (epsilon).
+
+    Returns
+    -------
+        policy: Callable[[STATE], int]
+            The epsilon-greedy policy function.
     """
 
     def policy(state: STATE) -> int:
+        # Determine legal actions
         acts = legal_actions(state)
-        if state in policy_dict and policy_dict[state] in acts:
-            return policy_dict[state]
+        if not acts:
+            raise ValueError("No legal actions available.")
+
+        # Determine favored action from policy dictionary
+        favored_action = policy_dict.get(state, None)
+
+        # If no favored action, just return a random legal action
+        if favored_action is None:
+            return random.choice(acts)
+
+        # If favored action is not legal, raise an error
+        if favored_action not in acts:
+            raise ValueError("Favored action is not legal in the current state.")
+
+        # Select action using e-greedy strategy
+        if random.uniform(0, 1) < 1 - e + e / len(acts):
+            return favored_action
         else:
+            acts.remove(favored_action)
             return random.choice(acts)
 
     return policy
@@ -147,20 +194,20 @@ def generate_policy_function(policy_dict: dict[STATE, int]) -> Callable[[STATE],
 # ---------- Monte Carlo Policy Evaluation (First-Visit) ----------
 def generate_episode(
     policy: Callable[[STATE], int],
-) -> list[tuple[STATE, float, int]]:
+) -> list[tuple[float, STATE, int]]:
     """Generate an episode following the given policy.
 
     Args
     ----
         policy: Callable[[STATE], int]
-            A function that takes a state and returns an action.
+            The policy to follow (a function that takes a state and returns an action).
 
     Returns
     -------
-        episode: list[tuple[STATE, float, int]]
-            A list of (state, reward, action) tuples representing the episode.
+        episode: list[tuple[float, STATE, int]]
+            A list of (reward, state, action) tuples representing the episode.
     """
-    episode: list[tuple[STATE, float, int]] = []
+    episode: list[tuple[float, STATE, int]] = []
     state = empty_board()
     reward = 0.0  # Initial reward is 0 because no actions have been taken yet
     done = False
@@ -168,13 +215,13 @@ def generate_episode(
         action = policy(state)
 
         # Add the reward, state, and action for the current timestep to the episode
-        episode.append((state, reward, action))
+        episode.append((reward, state, action))
 
         # Determine the state and reward for the next timestep
         state, reward, done = step(state, action)
 
     # Add the final state and reward to the episode (no action since it's terminal)
-    episode.append((state, reward, -1))  # -1 for no action
+    episode.append((reward, state, -1))  # -1 for no action
 
     return episode
 
@@ -208,10 +255,10 @@ def mc_first_visit_V(
 
         # For each state in the episode
         for idx, step in enumerate(episode):
-            state = step[0]
+            state = step[1]
 
             # Calculate the return following the state
-            returns[state].append(sum([x[1] for x in episode[idx + 1 :]]))
+            returns[state].append(sum([x[0] for x in episode[idx + 1 :]]))
 
             # Average the returns for that state to improve the estimate of the state's value
             state_value_func[state] = np.mean(returns[state])
@@ -219,23 +266,55 @@ def mc_first_visit_V(
     return state_value_func
 
 
-def mc_exploring_starts(num_episodes: int) -> dict[STATE, int]:
-    """Monte Carlo Control with Exploring Starts to find an optimal policy.
-    Note that the starting state is always the empty board in Tic-Tac-Toe, so we don't need to do anything special for exploring starts.
+# def mc_exploring_starts(num_episodes: int) -> dict[STATE, int]:
+#     """Monte Carlo Control with Exploring Starts to find an optimal policy.
+#     Note that the starting state is always the empty board in Tic-Tac-Toe, so we don't need to do anything special for exploring starts.
 
-    Args
-    ----
-        num_episodes: int
-            number of episodes to sample.
+#     Args
+#     ----
+#         num_episodes: int
+#             number of episodes to sample.
 
-    Returns
-    -------
-        policy: dict[STATE, int]
-            The optimal policy found.
-    """
+#     Returns
+#     -------
+#         policy: dict[STATE, int]
+#             The optimal policy found.
+#     """
+
+#     # Initialization
+#     policy: dict[STATE, int] = {}
+#     action_value_func: defaultdict[STATE, dict[int, float]] = defaultdict(
+#         lambda: defaultdict(float)
+#     )
+#     returns: defaultdict[STATE, dict[int, list]] = defaultdict(
+#         lambda: defaultdict(list)
+#     )
+
+#     for i in range(num_episodes):
+#         print(f"Episode {i+1}/{num_episodes}", end="\r")
+#         episode = generate_episode(generate_policy_function(policy))
+
+#         for idx, step in enumerate(episode):
+#             state, _, action = step
+
+#             # Calculate the return following the state
+#             returns[state][action].append(sum([x[1] for x in episode[idx + 1 :]]))
+
+#             # Average the returns for that state-action pair to improve the estimate of the action's value
+#             action_value_func[state][action] = np.mean(returns[state][action])
+
+#         # Update the policy to be greedy with respect to the current action-value function
+#         for step in episode:
+#             state = step[0]
+
+#     return policy
+
+
+def mc_control_e_greedy(num_episodes: int, epsilon: float) -> Callable[[STATE], int]:
+    """Monte Carlo Control with Epsilon-Greedy Policy to find an optimal policy."""
 
     # Initialization
-    policy: dict[STATE, int] = {}
+    policy_dict: dict[STATE, int] = {}
     action_value_func: defaultdict[STATE, dict[int, float]] = defaultdict(
         lambda: defaultdict(float)
     )
@@ -245,22 +324,35 @@ def mc_exploring_starts(num_episodes: int) -> dict[STATE, int]:
 
     for i in range(num_episodes):
         print(f"Episode {i+1}/{num_episodes}", end="\r")
-        episode = generate_episode(generate_policy_function(policy))
+        episode = generate_episode(
+            generate_e_greedy_policy_function(policy_dict, epsilon)
+        )
 
         for idx, step in enumerate(episode):
-            state, _, action = step
+            _, state, action = step
 
             # Calculate the return following the state
-            returns[state][action].append(sum([x[1] for x in episode[idx + 1 :]]))
+            returns[state][action].append(sum([x[0] for x in episode[idx + 1 :]]))
 
             # Average the returns for that state-action pair to improve the estimate of the action's value
             action_value_func[state][action] = np.mean(returns[state][action])
 
         # Update the policy to be greedy with respect to the current action-value function
         for step in episode:
-            state = step[0]
+            _, state, action = step
 
-    return policy
+            best_action = None
+            best_value = None
+            for a, v in action_value_func[state].items():
+                if best_value is None or v > best_value:
+                    best_value = v
+                    best_action = a
+            assert (
+                best_action is not None
+            ), "There are no actions in the action-value function for the given state."
+            policy_dict[state] = best_action
+
+    return generate_e_greedy_policy_function(policy_dict, epsilon)
 
 
 # ---------- One-step Improvement using V ----------
@@ -301,9 +393,18 @@ if __name__ == "__main__":
     print("V_random(empty) ≈", round(v_empty, 4))
     print("V:", V.get((X, E, X, E, O, E, E, E, O), 0.0))  # Example state
 
-    # print("Evaluating random vs random:")
-    # w, d, l = play_many(random_policy, 10000)
-    # print(f"Random policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
+    print("Evaluating random vs random:")
+    w, d, l = play_many(random_policy, 10000)
+    print(f"Random policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
+
+    print(
+        "Performing Monte Carlo Control to find optimal policy against random opponent..."
+    )
+    improved_policy = mc_control_e_greedy(10000, 0.1)
+
+    print("Evaluating improved policy vs random:")
+    w, d, l = play_many(improved_policy, 10000)
+    print(f"Improved policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
 
     # pi1 = improved_policy(V)
     # print("Evaluating improved policy:")
