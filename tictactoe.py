@@ -1,3 +1,5 @@
+"""Tic-Tac-Toe environment and Monte Carlo RL algorithms."""
+
 from typing import Callable
 import random
 from collections import defaultdict
@@ -14,6 +16,8 @@ STATE = tuple[str, ...]
 
 
 def empty_board() -> STATE:
+    """Return an empty Tic-Tac-Toe board."""
+
     return tuple([E] * 9)
 
 
@@ -88,6 +92,27 @@ def opponent_move(state: STATE) -> STATE:
     return place(state, random.choice(acts), O)
 
 
+def human_move(state: STATE) -> STATE:
+    """Human chooses the move for O. If terminal, returns state."""
+    if check_winner(state):
+        return state
+    acts = legal_actions(state)
+    if not acts:
+        return state
+
+    # Human chooses a move
+    while True:
+        try:
+            human_choice = int(input("Enter your move (1-9): ")) - 1
+            if human_choice not in acts:
+                raise ValueError("Invalid move.")
+            break
+        except ValueError as e:
+            print(e)
+
+    return place(state, human_choice, O)
+
+
 def step(state: STATE, action: int) -> tuple[STATE, float, bool]:
     """Agent X acts; environment responds with O's random move.
 
@@ -113,6 +138,51 @@ def step(state: STATE, action: int) -> tuple[STATE, float, bool]:
 
     # Opponent acts
     s2 = opponent_move(s1)
+    w2 = check_winner(s2)
+    if w2 == X:
+        return s2, +1.0, True
+    if w2 == O:
+        return s2, -1.0, True
+    if w2 == "DRAW":
+        return s2, 0.0, True
+    return s2, 0.0, False  # ongoing
+
+
+def print_board(state: STATE) -> None:
+    """Print the board in a human-readable format."""
+
+    for i in range(3):
+        print("|".join(state[3 * i : 3 * i + 3]))
+        if i < 2:
+            print("-----")
+
+
+def step_with_human_opponent(state: STATE, action: int) -> tuple[STATE, float, bool]:
+    """Agent X acts; environment responds with a human's move.
+
+    Returns
+    -------
+        next_state: STATE
+            The state after the action is taken.
+        reward: float
+            +1 if X wins, -1 if O wins, 0 for draw or ongoing.
+        done: bool
+            True if the game is over, False otherwise.
+    """
+    # Agent acts
+    assert action in legal_actions(state), "Illegal action"
+    s1 = place(state, action, X)
+    print_board(s1)
+    w = check_winner(s1)
+    if w == X:
+        return s1, +1.0, True
+    if w == O:
+        return s1, -1.0, True
+    if w == "DRAW":
+        return s1, 0.0, True
+
+    # Opponent acts
+    s2 = human_move(s1)
     w2 = check_winner(s2)
     if w2 == X:
         return s2, +1.0, True
@@ -240,7 +310,7 @@ def generate_episode(
     return episode
 
 
-def mc_first_visit_V(
+def mc_first_visit_v(
     policy: Callable[[STATE], int], num_episodes: int
 ) -> defaultdict[STATE, float]:
     """Estimate the state-value function V for a given policy using the first-visit monte carlo method.
@@ -347,7 +417,22 @@ def mc_control_e_greedy(num_episodes: int, epsilon: float) -> dict[STATE, int]:
 
 
 # ---------- Evaluation ----------
-def play_many(policy, n=10000):
+def play_many(policy: Callable[[STATE], int], n: int) -> tuple[float, float, float]:
+    """Play many games using the given policy for X against a random O.
+
+    Args
+    ----
+        policy: Callable[[STATE], int]
+            The policy to evaluate.
+        n: int
+            The number of games to play.
+
+    Returns
+    -------
+        tuple[float, float, float]
+            A tuple containing the win rate, draw rate, and loss rate.
+    """
+
     wins = draws = losses = 0
     for _ in range(n):
         s = empty_board()
@@ -364,9 +449,24 @@ def play_many(policy, n=10000):
     return wins / n, draws / n, losses / n
 
 
+def play_against_human(policy: Callable[[STATE], int]) -> None:
+    """Play a game against a human using the given policy for X."""
+    s = empty_board()
+    done = False
+    while not done:
+        a = policy(s)
+        s, r, done = step_with_human_opponent(s, a)
+    if r > 0:
+        print("AI wins!")
+    elif r < 0:
+        print("You win!")
+    else:
+        print("It's a draw!")
+
+
 if __name__ == "__main__":
     print("Estimating V under random policy...")
-    V = mc_first_visit_V(random_policy, 10000)
+    V = mc_first_visit_v(random_policy, 10000)
     v_empty = V.get(empty_board(), 0.0)
     print("V_random(empty) ≈", round(v_empty, 4))
 
@@ -378,9 +478,12 @@ if __name__ == "__main__":
         "\nPerforming Monte Carlo Control to attempt to find optimal policy against random opponent..."
     )
     improved_policy = generate_deterministic_policy_function(
-        mc_control_e_greedy(10000, 0.1)
+        mc_control_e_greedy(100000, 0.1)
     )
 
     print("\n\nEvaluating optimal policy vs random:")
     w, d, l = play_many(improved_policy, 10000)
     print(f"Optimal policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
+
+    print("\nCan you beat the AI?")
+    play_against_human(improved_policy)
