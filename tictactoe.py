@@ -2,6 +2,7 @@
 
 from typing import Callable
 import random
+import pickle
 from collections import defaultdict
 import numpy as np
 
@@ -464,10 +465,12 @@ def play_against_human(policy: Callable[[STATE], int]) -> None:
         print("It's a draw!")
 
 
-if __name__ == "__main__":
+def test_all() -> None:
+    """Test all functions to ensure they work."""
+
     print("Estimating V under random policy...")
-    V = mc_first_visit_v(random_policy, 10000)
-    v_empty = V.get(empty_board(), 0.0)
+    v = mc_first_visit_v(random_policy, 10000)
+    v_empty = v.get(empty_board(), 0.0)
     print("V_random(empty) ≈", round(v_empty, 4))
 
     print("\nEvaluating random vs random:")
@@ -477,13 +480,53 @@ if __name__ == "__main__":
     print(
         "\nPerforming Monte Carlo Control to attempt to find optimal policy against random opponent..."
     )
-    improved_policy = generate_deterministic_policy_function(
-        mc_control_e_greedy(100000, 0.1)
-    )
+    improved_policy_dict = mc_control_e_greedy(100000, 0.1)
+    print("Length of policy dictionary:", len(improved_policy_dict))
+    improved_policy = generate_deterministic_policy_function(improved_policy_dict)
 
-    print("\n\nEvaluating optimal policy vs random:")
+    print("\nEvaluating optimal policy vs random:")
     w, d, l = play_many(improved_policy, 10000)
     print(f"Optimal policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
 
     print("\nCan you beat the AI?")
     play_against_human(improved_policy)
+
+
+def generate_policy_and_save(
+    num_iterations: int, exploration_rate: float, filename: str
+) -> None:
+    """Generate a policy using Monte Carlo Control and save it to a file.
+
+    Args
+    ----
+        num_iterations: int
+            The number of episodes to run.
+        exploration_rate: float
+            The exploration rate for the epsilon-greedy policy.
+        filename: str
+            The filename to save the policy dictionary to.
+    """
+    policy_dict = mc_control_e_greedy(num_iterations, exploration_rate)
+    with open(filename, "wb") as f:
+        pickle.dump(policy_dict, f)
+    print(f"Policy saved to {filename}. Dictionary length: {len(policy_dict)}")
+
+
+def load_policy_and_play(filename: str) -> None:
+    """Load a policy from a file and play against a human.
+
+    Args
+    ----
+        filename: str
+            The filename to load the policy dictionary from.
+    """
+    with open(filename, "rb") as f:
+        policy_dict = pickle.load(f)
+    policy = generate_deterministic_policy_function(policy_dict)
+    play_against_human(policy)
+
+
+if __name__ == "__main__":
+    # test_all()
+    # generate_policy_and_save(1000000, 0.1, "optimal_policy.pkl")
+    load_policy_and_play("optimal_policy.pkl")
