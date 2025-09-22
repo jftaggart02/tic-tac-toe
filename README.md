@@ -24,24 +24,24 @@ First, ensure the `test_all` function is the only one that's uncommented inside 
 The program output should look like this:
 ```
 Estimating V under random policy...
-V_random(empty) ≈ 0.3
+V_random(empty) ≈ 0.2962
 
 Evaluating random vs random:
-Random policy as X vs random O: win=0.591, draw=0.124, loss=0.284
+Random policy as X vs random O: win=0.586, draw=0.130, loss=0.283
 
 Performing Monte Carlo Control to attempt to find optimal policy against random opponent...
-Length of policy dictionary: 3100
+Length of policy dictionary: 3104
 
 Evaluating optimal policy vs random:
-Optimal policy as X vs random O: win=0.986, draw=0.014, loss=0.000
+Optimal policy as X vs random O: win=0.991, draw=0.009, loss=0.000
 
 Can you beat the AI?
-X| | 
------
  | | 
 -----
+ |X| 
+-----
  | | 
-Enter your move (1-9): 
+Enter your move (1-9):
 ```
 
 Feel free to try to beat the AI!
