@@ -469,7 +469,7 @@ def test_all() -> None:
     """Test all functions to ensure they work."""
 
     print("Estimating V under random policy...")
-    v = mc_first_visit_v(random_policy, 10000)
+    v = mc_first_visit_v(random_policy, 50000)
     v_empty = v.get(empty_board(), 0.0)
     print("V_random(empty) ≈", round(v_empty, 4))
 
@@ -527,6 +527,6 @@ def load_policy_and_play(filename: str) -> None:
 
 
 if __name__ == "__main__":
-    # test_all()
+    test_all()
     # generate_policy_and_save(1000000, 0.1, "optimal_policy.pkl")
-    load_policy_and_play("optimal_policy.pkl")
+    # load_policy_and_play("optimal_policy.pkl")
