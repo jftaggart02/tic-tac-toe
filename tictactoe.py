@@ -493,7 +493,7 @@ def demo() -> None:
     print("Length of policy dictionary:", len(improved_policy_dict))
     improved_policy = generate_deterministic_policy_function(improved_policy_dict)
 
-    print("Estimating V under improved policy...")
+    print("\nEstimating V under improved policy...")
     v_improved = mc_first_visit_v(improved_policy, 50000)
     print()
     for state in test_states:
