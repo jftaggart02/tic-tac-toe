@@ -465,13 +465,22 @@ def play_against_human(policy: Callable[[STATE], int]) -> None:
         print("It's a draw!")
 
 
-def test_all() -> None:
-    """Test all functions to ensure they work."""
+def demo() -> None:
+    """Run a demo of the functionality of this repo."""
+
+    # Test states
+    s1 = (E, E, E, E, X, E, E, O, E)
+    s2 = (O, E, E, E, X, E, E, O, X)
+    s3 = (O, E, X, E, X, E, O, O, X)
+    test_states = [empty_board(), s1, s2, s3]
 
     print("Estimating V under random policy...")
-    v = mc_first_visit_v(random_policy, 50000)
-    v_empty = v.get(empty_board(), 0.0)
-    print("V_random(empty) ≈", round(v_empty, 4))
+    v_random = mc_first_visit_v(random_policy, 50000)
+    print()
+    for state in test_states:
+        print("\nV_random for ")
+        print_board(state)
+        print("≈", round(v_random.get(state, 0.0), 4))
 
     print("\nEvaluating random vs random:")
     w, d, l = play_many(random_policy, 10000)
@@ -483,6 +492,14 @@ def test_all() -> None:
     improved_policy_dict = mc_control_e_greedy(100000, 0.1)
     print("Length of policy dictionary:", len(improved_policy_dict))
     improved_policy = generate_deterministic_policy_function(improved_policy_dict)
+
+    print("Estimating V under improved policy...")
+    v_improved = mc_first_visit_v(improved_policy, 50000)
+    print()
+    for state in test_states:
+        print("\nV_improved for ")
+        print_board(state)
+        print("≈", round(v_improved.get(state, 0.0), 4))
 
     print("\nEvaluating optimal policy vs random:")
     w, d, l = play_many(improved_policy, 10000)
@@ -527,6 +544,6 @@ def load_policy_and_play(filename: str) -> None:
 
 
 if __name__ == "__main__":
-    test_all()
+    demo()
     # generate_policy_and_save(1000000, 0.1, "optimal_policy.pkl")
     # load_policy_and_play("optimal_policy.pkl")
