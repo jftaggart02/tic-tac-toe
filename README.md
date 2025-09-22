@@ -24,7 +24,39 @@ First, ensure the `test_all` function is the only one that's uncommented inside 
 The program output should look like this:
 ```
 Estimating V under random policy...
-V_random(empty) ≈ 0.2962
+Episode 50000/50000
+
+V_random for 
+ | | 
+-----
+ | | 
+-----
+ | | 
+≈ 0.2962
+
+V_random for 
+ | | 
+-----
+ |X| 
+-----
+ |O| 
+≈ 0.5906
+
+V_random for 
+O| | 
+-----
+ |X| 
+-----
+ |O|X
+≈ 0.4194
+
+V_random for 
+O| |X
+-----
+ |X| 
+-----
+O|O|X
+≈ 0.3103
 
 Evaluating random vs random:
 Random policy as X vs random O: win=0.586, draw=0.130, loss=0.283
@@ -32,8 +64,43 @@ Random policy as X vs random O: win=0.586, draw=0.130, loss=0.283
 Performing Monte Carlo Control to attempt to find optimal policy against random opponent...
 Length of policy dictionary: 3104
 
+Estimating V under improved policy...
+Episode 50000/50000
+
+V_improved for 
+ | | 
+-----
+ | | 
+-----
+ | | 
+≈ 0.9898
+
+V_improved for 
+ | | 
+-----
+ |X| 
+-----
+ |O| 
+≈ 1.0
+
+V_improved for 
+O| | 
+-----
+ |X| 
+-----
+ |O|X
+≈ 1.0
+
+V_improved for 
+O| |X
+-----
+ |X| 
+-----
+O|O|X
+≈ 1.0
+
 Evaluating optimal policy vs random:
-Optimal policy as X vs random O: win=0.991, draw=0.009, loss=0.000
+Optimal policy as X vs random O: win=0.989, draw=0.011, loss=0.000
 
 Can you beat the AI?
  | | 
@@ -41,7 +108,7 @@ Can you beat the AI?
  |X| 
 -----
  | | 
-Enter your move (1-9):
+Enter your move (1-9): 
 ```
 
-Feel free to try to beat the AI!
+Feel free to try to beat the AI! Note: if you play any of the edges (spots 2, 4, 6, and 8) for your first move, you are guaranteed to lose! 
