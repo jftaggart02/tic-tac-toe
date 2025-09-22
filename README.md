@@ -19,7 +19,7 @@ pip install -r ./requirements.txt
 
 ## Usage
 
-First, ensure the `test_all` function is the only one that's uncommented inside `if __name__ == "__main__":`. Then, run `tictactoe.py`.
+First, ensure the `demo` function is the only one that's uncommented inside `if __name__ == "__main__":`. Then, run `python tictactoe.py`.
 
 The program output should look like this:
 ```
@@ -61,7 +61,7 @@ O|O|X
 Evaluating random vs random:
 Random policy as X vs random O: win=0.586, draw=0.130, loss=0.283
 
-Performing Monte Carlo Control to attempt to find optimal policy against random opponent...
+Performing Monte Carlo Control to attempt to find an improved policy against random opponent...
 Length of policy dictionary: 3104
 
 Estimating V under improved policy...
@@ -99,8 +99,8 @@ O| |X
 O|O|X
 ≈ 1.0
 
-Evaluating optimal policy vs random:
-Optimal policy as X vs random O: win=0.989, draw=0.011, loss=0.000
+Evaluating improved policy vs random:
+Improved policy as X vs random O: win=0.989, draw=0.011, loss=0.000
 
 Can you beat the AI?
  | | 
@@ -108,7 +108,7 @@ Can you beat the AI?
  |X| 
 -----
  | | 
-Enter your move (1-9): 
+Enter your move (1-9):
 ```
 
-Feel free to try to beat the AI! Note: if you play any of the edges (spots 2, 4, 6, and 8) for your first move, you are guaranteed to lose! 
+Feel free to try to beat the AI! Note: if you play any of the edges (spots 2, 4, 6, and 8) for your first move, it appears you are guaranteed to lose! 

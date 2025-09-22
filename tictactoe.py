@@ -487,7 +487,7 @@ def demo() -> None:
     print(f"Random policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
 
     print(
-        "\nPerforming Monte Carlo Control to attempt to find optimal policy against random opponent..."
+        "\nPerforming Monte Carlo Control to attempt to find an improved policy against random opponent..."
     )
     improved_policy_dict = mc_control_e_greedy(100000, 0.1)
     print("Length of policy dictionary:", len(improved_policy_dict))
@@ -501,9 +501,9 @@ def demo() -> None:
         print_board(state)
         print("≈", round(v_improved.get(state, 0.0), 4))
 
-    print("\nEvaluating optimal policy vs random:")
+    print("\nEvaluating improved policy vs random:")
     w, d, l = play_many(improved_policy, 10000)
-    print(f"Optimal policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
+    print(f"Improved policy as X vs random O: win={w:.3f}, draw={d:.3f}, loss={l:.3f}")
 
     print("\nCan you beat the AI?")
     play_against_human(improved_policy)
