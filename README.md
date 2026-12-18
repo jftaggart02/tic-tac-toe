@@ -6,7 +6,7 @@ This repository contains code that enables an RL agent to learn tic tac toe thro
 
 Clone the repository.
 ```
-git clone https://gitlab.com/jftaggart02/tic-tac-toe.git
+git clone https://github.com/jftaggart02/tic-tac-toe.git
 ```
 
 Install dependencies in a virtual environment.
